@@ -1,6 +1,7 @@
 package vn.rikkei.helpdesk.article;
 
 import java.util.List;
+import java.util.Locale;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -21,8 +22,9 @@ public class ArticleController {
 
     @GetMapping
     public List<ArticleResponse> list(@RequestParam(required = false) String category) {
-        List<Article> ds = category == null ? articleRepository.findAllByOrderByIdAsc()
-                : articleRepository.findByCategoryOrderByIdAsc(category.toUpperCase());
+        List<Article> ds = (category == null || category.isBlank())
+                ? articleRepository.findAllByOrderByIdAsc()
+                : articleRepository.findByCategoryOrderByIdAsc(category.trim().toUpperCase(Locale.ROOT));
         return ds.stream().map(a -> new ArticleResponse(a.getId(), a.getTitle(), a.getCategory(), a.getContent())).toList();
     }
 }

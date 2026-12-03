@@ -2,6 +2,7 @@ package vn.rikkei.helpdesk.ticket;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -19,7 +20,7 @@ public class TicketService {
 
     /** Các bước chuyển trạng thái được phép. */
     static final Map<String, List<String>> CHUYEN = Map.of(
-            "OPEN", List.of("IN_PROGRESS", "CLOSED"),
+            "OPEN", List.of("IN_PROGRESS"),
             "IN_PROGRESS", List.of("RESOLVED"),
             "RESOLVED", List.of("CLOSED", "IN_PROGRESS"),
             "CLOSED", List.of());
@@ -35,8 +36,17 @@ public class TicketService {
         if (page < 0 || size < 1 || size > 50) {
             throw new BadRequestException("page phải >= 0, size từ 1 đến 50");
         }
-        PageRequest p = PageRequest.of(page, size, Sort.by("createdAt").ascending().and(Sort.by("id").ascending()));
-        return PageResponse.from(ticketRepository.search(status, priority, p).map(TicketResponse::from));
+        String normalizedStatus = normalizeFilter(status);
+        String normalizedPriority = normalizeFilter(priority);
+        PageRequest p = PageRequest.of(page, size, Sort.by("createdAt").descending().and(Sort.by("id").descending()));
+        return PageResponse.from(ticketRepository.search(normalizedStatus, normalizedPriority, p).map(TicketResponse::from));
+    }
+
+    private String normalizeFilter(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim().toUpperCase(Locale.ROOT);
     }
 
     @Transactional(readOnly = true)
@@ -57,15 +67,15 @@ public class TicketService {
 
     public TicketResponse changeStatus(Long id, String moi) {
         Ticket t = tim(id);
-        if (!CHUYEN.get(t.getStatus()).contains(moi)) {
+        if (!CHUYEN.getOrDefault(t.getStatus(), List.of()).contains(moi)) {
             throw new BusinessException(HttpStatus.CONFLICT, "INVALID_TRANSITION",
                     "Không chuyển được từ " + t.getStatus() + " sang " + moi);
         }
         t.setStatus(moi);
-        if (moi.equals("CLOSED")) {
+        if ("RESOLVED".equals(moi)) {
             t.setResolvedAt(LocalDateTime.now().withNano(0));
         }
-        if (moi.equals("IN_PROGRESS")) {
+        if ("IN_PROGRESS".equals(moi)) {
             t.setResolvedAt(null);
         }
         return TicketResponse.from(t);
