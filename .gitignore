@@ -1,0 +1,41 @@
+# Gradle & build outputs
+build/
+.gradle/
+out/
+bin/
+target/
+*.class
+*.jar
+*.war
+*.ear
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDEs & editors
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.project
+.classpath
+*.swp
+*.swo
+*~
+
+# Logs & local H2 database files
+*.log
+*.mv.db
+*.trace.db
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# API keys, secrets & local environment files (KHÔNG commit)
+.env
+.env.*
+*.env
+!.env.example
+*.key
+*.pem
